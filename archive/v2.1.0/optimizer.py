@@ -95,8 +95,7 @@ def infeasible_reason(groups,codes):
     detail=', '.join(f'{g[0].course} {g[0].component}: {len(g)} allowed' for g in groups)
     return (f'No feasible timetable for {", ".join(codes)}. Every course component has sections, and each of '
             f'them individually satisfies the blocked weekdays and periods ({detail}), but all combinations '
-            f'contain at least two classes that overlap. Remove a course or a blocked period, or use a '
-            f'different section combination in the manual editor.')
+            f'contain at least two classes that overlap. Try changing the selected courses or relaxing a hard constraint.')
 
 
 def solve(cat,codes,p,top_k=3,timeout=15):

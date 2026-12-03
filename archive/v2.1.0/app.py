@@ -63,7 +63,7 @@ with st.expander('Scheduling preferences and unavailable times', expanded=True):
             cols = st.columns(3)
             for i, d in enumerate(days):
                 weekdays[d] = cols[i % 3].slider(DAYS[d-1], 0.0, 5.0, NEUTRAL, 0.5, key=f'day_{d}', help=RATING_HELP)
-            st.caption(f'{RATING_HELP}. Lower ratings also favour fewer meetings; 2.5 is neutral and leaves the day unranked. Use “Entire day unavailable” to keep a day completely free.')
+            st.caption(f'{RATING_HELP}. Lower ratings also favour fewer meetings; 2.5 adds a neutral score that still counts in the weekday average. Use “Entire day unavailable” to keep a day completely free.')
         with st.expander('Add recurring unavailable periods (Optional)'):
             st.caption('For example, club activities or recurring meetings. Identical periods are deduplicated automatically.')
             # Editable rows allow adding/removing periods without a separate quantity control.
@@ -114,29 +114,34 @@ def section_when(section):
 
 
 def comparison(result):
-    """One row per plan listing the section chosen for each course, so tied plans stay distinguishable.
-    Purely descriptive: it does not alter the search objective, the Top-K selection or the scores.
-    """
-    names = {s.code: s for sections in cat.sections.values() for s in sections}
+    """Compare every chosen section and show meeting times where plans differ."""
+    sections = {
+        (code, section.code): section
+        for code in codes for section in cat.sections[code]
+    }
+    selections_by_plan = []
     rows = []
-    for i, s in enumerate(result.solutions):
-        chosen = dict(s['selections'])
-        row = {'Plan': f'Plan {i+1}', 'Score': round(s['score'], 1)}
-        row.update({code: chosen.get(code, '—') for code in codes})
+    for i, solution in enumerate(result.solutions):
+        chosen = {code: [] for code in codes}
+        for code, section_code in solution['selections']:
+            chosen[code].append(section_code)
+        chosen = {code: tuple(sorted(items)) for code, items in chosen.items()}
+        selections_by_plan.append(chosen)
+        row = {'Plan': f'Plan {i+1}', 'Score': round(solution['score'], 1)}
+        row.update({code: ' / '.join(chosen[code]) or '—' for code in codes})
         rows.append(row)
     frame = pd.DataFrame(rows)
-    # Meeting times only matter for courses the plans disagree on; that is where the choice is actually made.
-    varying = [c for c in codes if frame[c].nunique(dropna=False) > 1]
+    varying = [code for code in codes if len({chosen[code] for chosen in selections_by_plan}) > 1]
     details = None
     if varying:
         times = []
-        for s in result.solutions:
-            chosen = dict(s['selections'])
-            parts = []
-            for code in varying:
-                sec = names.get(chosen.get(code))
-                parts.append(f'{code} {sec.code} · {section_when(sec)}' if sec else f'{code} —')
-            times.append(' | '.join(parts))
+        for chosen in selections_by_plan:
+            parts = [
+                f'{code} {section_code} · {section_when(sections[code, section_code])}'
+                for code in varying for section_code in chosen[code]
+                if any(section_code not in other[code] for other in selections_by_plan)
+            ]
+            times.append(' | '.join(parts) or '—')
         details = pd.DataFrame({'Plan': frame['Plan'], 'Differing sections': times})
     return frame, details, varying
 
@@ -193,7 +198,7 @@ if result:
             st.dataframe(frame, hide_index=True)
             if details is not None:
                 st.dataframe(details, hide_index=True)
-            st.caption('Each column shows the section each plan selects'
+            st.caption('Each course column shows all sections selected by each plan'
                 + (f'; the plans differ only in {", ".join(varying)}, whose meeting times are shown in the second table' if varying else '')
                 + '. Identical scores do not mean identical plans: plans are listed in deterministic search order and '
                 'ties are not ranked further. Open “Scoring and search details” to see the score breakdown.')

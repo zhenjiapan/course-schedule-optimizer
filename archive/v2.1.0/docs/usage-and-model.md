@@ -1,4 +1,4 @@
-# Course Schedule Optimizer v2.0.1
+# Course Schedule Optimizer v2.1.0
 
 The application plans course schedules from the bundled semester snapshot. All sections participate regardless of enrollment availability. The adapter treats CHI1000 as Lecture-only, preserving the project correction without altering the original full database.
 
@@ -62,7 +62,7 @@ Item score = 20 * (5 - r) + 20 * (2r - 5) * q
 
 A rating of 0 favors fewer occurrences; 5 favors more. At the neutral rating `r = 2.5` the second term vanishes and the item contributes a flat 50 whatever the occurrence count, so an untouched slider expresses no preference. The weekday category averages the rated weekdays. Use a whole-day block to require a completely free day. Because conflicts can prevent simultaneous attainment of all component maxima, 100 points may be unattainable. Scores from different requests are not directly comparable.
 
-Instructor scoring includes only components with at least one rated candidate instructor. For a section listing several instructors, the ratings of the rated ones are averaged; an unrated instructor is treated as the neutral 2.5 and is never divided by the instructor count. If a section lists no rated instructor at all, it keeps the neutral 2.5. Included component scores are averaged and multiplied by 20. Instructor preferences are entered per course and mapped to its components. Category weights are not configurable.
+Instructor scoring includes only components with at least one rated candidate instructor. Within a section, average only the instructors with explicit ratings. If no instructor has an explicit rating, assign the section 2.5. Included component scores are averaged and multiplied by 20. Instructor preferences are entered per course and mapped to its components. Category weights are not configurable.
 
 A course meeting twice per week counts twice per teaching week. Actual meeting dates determine semester counts. Multiple rooms for the same section, weekday, time, and date interval are merged into a single meeting; all rooms are displayed.
 
@@ -90,7 +90,7 @@ Automatic and manual section selection share one timetable, validation report, a
 
 The version retains the v2.0.0 search objective and independent checker. The default data source now uses the full course snapshot; the adapter preserves the CHI1000 correction and handles unknown meeting times conservatively. Original regression checks additionally covered recommendation switching, persistent manual validation, missing components, stale results, blocked periods, infeasibility, and credit constraints. Original visual browser acceptance was not performed because the development environment could not bind a local server port.
 
-## v2.0.2 usability fixes
+## v2.1.0 usability fixes
 
 These changes correct presentation and default-value problems without altering the architecture, the SQLite data, the branch-and-bound search, or the independent checker.
 
@@ -102,4 +102,4 @@ These changes correct presentation and default-value problems without altering t
 | Tied plans looked identical | Only the score was shown | A comparison table lists each plan's sections and the times of the courses they disagree on |
 | The infeasible notice blamed only blocked times | A single fixed sentence | The notice names missing components, conflicts, and hard constraints; the optimizer also reports the candidate counts it exhausted |
 
-Float support: `model.validate_request` accepts integer or float ratings in `[0, 5]` and rejects NaN and infinite values, which the 0.5-step sliders can now produce. `optimizer.scoring` already used floating-point arithmetic, so the 0–5 objective is unchanged. The instructor fallback was corrected so that an unrated instructor is scored as the neutral 2.5 exactly once; previously the fallback value 2.5 was summed over all instructors and then divided by the instructor count, which lowered a section with two or more instructors toward 2.5 whether or not one of them was rated.
+Float support: `model.validate_request` accepts finite integer and float ratings in `[0, 5]`, excluding booleans. The UI sliders use steps of 0.5. Instructor scoring now averages only explicit ratings and uses 2.5 for a section with none. This can change plan rankings when instructor preferences apply.

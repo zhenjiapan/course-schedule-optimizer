@@ -17,16 +17,20 @@
 - Finished checking all F- and G-prefix subjects at every course level using the SIS course catalog and full section view. Courses without target-term sections were excluded.
 - Preserved the schema, original course details, and the earlier 34-course reference database. SQLite integrity and foreign-key checks passed. Enrollment availability and Lecture/Tutorial bindings are not stored.
 
-## v2.0.2 usability fixes
+## v2.1.0
 
 ### Fixes
+
+- Plan comparison shows all selected components for each course and resolves meeting times by course and section code.
+- Clarified that neutral weekday ratings still count toward the weekday average. After an exhaustive infeasible search, the app suggests changing courses or relaxing hard constraints.
+
 
 - Weekday and instructor sliders now default to the neutral rating 2.5 on a 0–5 scale with 0.5 steps. Previously weekdays defaulted to 0 (strongly avoid) and instructors to 5 (strongly prefer), so untouched sliders implied a preference.
 - “Class-free days” is now “Class-free weekdays (Mon–Fri)” and counts weekdays 1–5 only; weekends are no longer counted as free.
 - The maximum search time is part of the result signature, so changing it invalidates the previous plans and the stale-result notice says why.
 - Recommended plans show a comparison table of the section each plan selects, plus the meeting times of the courses the plans disagree on. The objective and top-k search are unchanged.
 - The infeasible notice now covers missing course components, section conflicts, and hard constraints, and the optimizer reports the candidates it exhausted.
-- Corrected the neutral instructor fallback, which was divided by the number of instructors instead of being applied once.
+- Multi-instructor sections now average the ratings of rated instructors. Sections with no rated instructors receive the neutral score of 2.5.
 - Input validation rejects NaN and infinite ratings and accepts half-point values.
 
 ### Tests

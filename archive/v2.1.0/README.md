@@ -1,6 +1,6 @@
 # Course Schedule Optimizer
 
-A Python and Streamlit application for planning CUHK-Shenzhen course schedules under credit requirements, timetable constraints, and personal preferences. The current working version is **v2.0.1**.
+A Python and Streamlit application for planning CUHK-Shenzhen course schedules under credit requirements, timetable constraints, and personal preferences. The current working version is **v2.1.0**.
 
 ## Live demo
 
@@ -90,7 +90,7 @@ The live app is deployed with Streamlit Community Cloud:
 
 ## Data
 
-`data/term1_2026_2027.sqlite` is the default dataset for the v2.0.1 app, optimizer, CLI, and course-query helper. The bundled database now contains 494 courses, 1,564 sections, and 1,605 meeting records: 1,476 sections belong to Term 1 and 88 verified sections belong to Term 2. The app and CLI default to Term 1; use `load_catalog(term="2026-27 Term 2")` or `get_schedule(code, term="2026-27 Term 2")` for the six newly verified Term 2 courses. The earlier 34-course `data/freshman_term1_2026_2027.sqlite` is retained for reference.
+`data/term1_2026_2027.sqlite` is the default dataset for the v2.1.0 app, optimizer, CLI, and course-query helper. The bundled database now contains 494 courses, 1,564 sections, and 1,605 meeting records: 1,476 sections belong to Term 1 and 88 verified sections belong to Term 2. The app and CLI default to Term 1; use `load_catalog(term="2026-27 Term 2")` or `get_schedule(code, term="2026-27 Term 2")` for the six newly verified Term 2 courses. The earlier 34-course `data/freshman_term1_2026_2027.sqlite` is retained for reference.
 
 The adapter preserves the CHI1000 Lecture-only correction without modifying the source database. Sections with missing teaching dates or times are excluded from planning and reported as warnings; their course/component requirements remain in place. Courses with no usable section for a required component cannot be automatically scheduled.
 
@@ -108,7 +108,7 @@ An optimal status applies only to the supplied candidate data, constraints, and 
 
 GitHub Actions runs the core test suite on Python 3.10 and 3.13 for pushes and pull requests. The suite covers scoring against exhaustive enumeration, hard constraints, date-aware conflicts, the full database, and incomplete meeting records. It uses the Python standard library; UI regression checks require the application dependencies and run separately.
 
-See [CHANGELOG.md](CHANGELOG.md) for the v2.0.1 changes. The `VERSION` file identifies the working version; a published GitHub Release is a separate repository milestone.
+See [CHANGELOG.md](CHANGELOG.md) for the v2.1.0 changes. The `VERSION` file identifies the working version; a published GitHub Release is a separate repository milestone.
 
 ## Historical versions
 
