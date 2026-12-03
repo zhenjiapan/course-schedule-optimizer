@@ -94,7 +94,9 @@ def solve(cat,codes,p,top_k=3,timeout=15):
     groups.sort(key=lambda g:(len(g),g[0].course,g[0].component))
     for g in groups: g.sort(key=lambda s:(-scores[s],s.code))
     upper=[0]*(len(groups)+1)
-    for i in range(len(groups)-1,-1,-1): upper[i]=upper[i+1]+max(scores[s] for s in groups[i])
+    for i in range(len(groups)-1,-1,-1):
+        upper[i]=upper[i+1]+max(scores[s] for s in groups[i])
+
     best=[];nodes=0;timed_out=False;cache={}
     def clashes(a,b):
         key=(a,b)
@@ -104,13 +106,19 @@ def solve(cat,codes,p,top_k=3,timeout=15):
         nonlocal nodes,timed_out
         if monotonic()-start>=timeout: timed_out=True;return
         nodes+=1
-        if len(best)==top_k and value+upper[i]<=best[-1][0]+1e-9: return
+        if len(best) == top_k and value+upper[i] <= best[-1][0] + 1e-9:
+            return
+
         if i==len(groups):
             best.append((value,tuple(chosen)));best.sort(key=lambda v:-v[0]);del best[top_k:];return
         for s in groups[i]:
-            if any(clashes(s,t) for t in chosen): continue
+            if any(clashes(s,t) for t in chosen):
+                continue
+
             search(i+1,chosen+[s],value+scores[s])
-            if timed_out:return
+
+            if timed_out:
+                return
     search(0,[],constant)
     solutions=[{'selections':[(s.course,s.code) for s in chosen],'score':value,'breakdown':breakdown(chosen)} for value,chosen in best]
     status=('timeout_feasible' if best else 'timeout_no_solution') if timed_out else ('optimal' if best else 'infeasible')
