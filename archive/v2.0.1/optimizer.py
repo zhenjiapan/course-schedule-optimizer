@@ -110,7 +110,11 @@ def solve(cat,codes,p,top_k=3,timeout=15):
             return
 
         if i==len(groups):
-            best.append((value,tuple(chosen)));best.sort(key=lambda v:-v[0]);del best[top_k:];return
+            best.append((value,tuple(chosen)))
+            best.sort(key=lambda v:-v[0])
+            del best[top_k:]
+            return
+
         for s in groups[i]:
             if any(clashes(s,t) for t in chosen):
                 continue
