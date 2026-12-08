@@ -109,9 +109,9 @@ def solve(cat,codes,p,top_k=3,timeout=15):
         if len(best) == top_k and value+upper[i] <= best[-1][0] + 1e-9:
             return
 
-        if i==len(groups):
-            best.append((value,tuple(chosen)))
-            best.sort(key=lambda v:-v[0])
+        if i == len(groups):
+            best.append((value, tuple(chosen)))
+            best.sort(key = lambda v:-v[0])
             del best[top_k:]
             return
 
