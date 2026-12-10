@@ -15,7 +15,17 @@ export interface Result {status:string; qualified_schedule_count?:string|null; s
 export const days = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 export const clock = (n:number) => [Math.floor(n/60),n%60].map(x=>String(x).padStart(2,"0")).join(":");
 export const minute = (s:string) => {const [h,m]=s.split(":").map(Number); return h*60+m;};
-type BrowserPayload = {term:string; codes:string[]; preferences:object; selections?:Selection[]};
+export function asAuditedCourse(detail:Detail):Detail {
+  return {
+    ...detail,
+    credits:0,
+    required:detail.required.filter(component=>component!=="TUT"),
+    sections:detail.sections.filter(section=>section.component!=="TUT"),
+    bindings:{},
+  };
+}
+
+type BrowserPayload = {term:string; codes:string[]; auditCodes?:string[]; preferences:object; selections?:Selection[]};
 let catalogRequest:Promise<Record<string,Record<string,Detail>>>|undefined;
 const browserJobs=new Map<string,Progress>();
 
@@ -51,7 +61,11 @@ export async function api<T>(path:string, data?:object, _extraHeaders?:Record<st
     return item as T;
   }
   if(payload&&(name==="/v4/optimize"||name==="/v4/validate")){
-    const details=payload.codes.map(code=>current[code]);
+    const auditCodes=new Set(payload.auditCodes);
+    const details=payload.codes.map(code=>{
+      const detail=current[code];
+      return detail&&auditCodes.has(code)?asAuditedCourse(detail):detail;
+    });
     if(!details.length||details.some(detail=>!detail))throw new Error("选中的课程快照加载失败。");
     const jobId=crypto.randomUUID();
     const worker=new Worker("/planner-worker.js");

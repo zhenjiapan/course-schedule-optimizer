@@ -2,7 +2,7 @@
 
 import {useEffect,useRef,useState} from "react";
 import Calendar from "./calendar";
-import {api,clock,download,minute,type Course,type Detail,type Progress,type Result,type Selection,type Validation} from "./api";
+import {api,asAuditedCourse,clock,download,minute,type Course,type Detail,type Progress,type Result,type Selection,type Validation} from "./api";
 import {HardRules,Structure,TimePreferences,Weights,componentName,ruleNames} from "./v4-controls";
 import {candidateMondays,categories,defaults,makePayload,periodNames,periods,validTime,weekdays,type Category,type Form} from "./v4-form";
 
@@ -57,6 +57,7 @@ export default function Planner() {
   const [catalogError,setCatalogError]=useState("");
   const [query,setQuery]=useState("");
   const [codes,setCodes]=useState<string[]>([]);
+  const [auditCodes,setAuditCodes]=useState<string[]>([]);
   const [details,setDetails]=useState<Record<string,Detail>>({});
   const [view,setView]=useState("");
   const [step,setStep]=useState(0);
@@ -97,6 +98,7 @@ export default function Planner() {
     invalidate();
     if(codes.includes(code)){
       setCodes(old=>old.filter(c=>c!==code));
+      setAuditCodes(old=>old.filter(c=>c!==code));
       setManual(old=>old?.filter(([c])=>c!==code));
       setForm(old=>({...old,sectionRules:old.sectionRules.filter(r=>r.selection[0]!==code)}));
     }else{
@@ -104,23 +106,38 @@ export default function Planner() {
       void loadDetail(code);
     }
   }
+  function toggleAudit(code:string){
+    const auditing=!auditCodes.includes(code);
+    setAuditCodes(old=>auditing?[...old,code]:old.filter(c=>c!==code));
+    if(auditing){
+      const tutorials=new Set(detailFor(code)?.sections.filter(s=>s.component==="TUT").map(s=>s.code));
+      setForm(old=>({...old,sectionRules:old.sectionRules.filter(({selection:[course,section]})=>course!==code||!tutorials.has(section))}));
+    }
+    setManual(undefined);
+    invalidate();
+  }
   function changeTerm(value:string){
-    setTerm(value);setCourses([]);setCodes([]);setView("");setQuery("");setStep(0);setSettings(undefined);
+    setTerm(value);setCourses([]);setCodes([]);setAuditCodes([]);setView("");setQuery("");setStep(0);setSettings(undefined);
     setLoading(true);setCatalogError("");setManual(undefined);
     setForm(old=>({...old,sectionRules:[],teachers:{},weeks:[]}));
     invalidate();
   }
 
   const selected=courses.filter(c=>codes.includes(c.code));
-  const selectedDetails=codes.flatMap(c=>detailFor(c)?[detailFor(c)]:[]);
+  const selectedDetails=codes.flatMap(code=>{
+    const detail=detailFor(code);
+    return detail?[auditCodes.includes(code)?asAuditedCourse(detail):detail]:[];
+  });
   const teacherNames=[...new Set(selectedDetails.flatMap(d=>d.sections.flatMap(s=>s.teachers)))].sort();
   const weeks=candidateMondays(selectedDetails);
   const confirmedWeeks=form.weeks.filter(w=>weeks.includes(w));
   const needsWeeks=(!!form.distribution&&!form.disabled.includes("B"))||
     (form.freeDays>0&&(form.freeMode==="hard"||(form.freeMode==="soft"&&!form.disabled.includes("B"))));
-  const payload=makePayload({...form,weeks:confirmedWeeks},term,codes,teacherNames);
-  const credits=Math.round(selected.reduce((n,c)=>n+c.credits,0)*1e8)/1e8;
-  const min=Number(form.creditMin||12),max=Number(form.creditMax||18);
+  const defaultCreditMin=codes.length>0&&auditCodes.length===codes.length?"0":"12";
+  const creditMin=form.creditMin||defaultCreditMin;
+  const payload={...makePayload({...form,creditMin,weeks:confirmedWeeks},term,codes,teacherNames),auditCodes};
+  const credits=Math.round(selected.reduce((n,c)=>n+(auditCodes.includes(c.code)?0:c.credits),0)*1e8)/1e8;
+  const min=Number(creditMin),max=Number(form.creditMax||18);
   const badCredit=!Number.isFinite(min)||!Number.isFinite(max)||min<0||max<min;
   const badBlock=form.blocks.some(b=>b.kind==="custom"&&(!validTime(b.start)||!validTime(b.end,true)||b.start===b.end));
   const badBoundary=(!!form.earliest.mode&&!validTime(form.earliest.time))||
@@ -212,16 +229,25 @@ export default function Planner() {
                   <button className="secondary" aria-pressed={codes.includes(c.code)} aria-label={`${codes.includes(c.code)?"移除":"选择"} ${c.code}`} onClick={()=>toggleCourse(c.code)}>{codes.includes(c.code)?"已选":"选择"}</button>
                 </div>)}
               </div>
-              {!!selected.length&&<ul className="selected">{selected.map(c=><li key={c.code}><button onClick={()=>{setView(c.code);void loadDetail(c.code);}}>{c.code}</button><button aria-label={`移除 ${c.code}`} onClick={()=>toggleCourse(c.code)}>×</button></li>)}</ul>}
+              {!!selected.length&&<>
+                <ul className="selected">{selected.map(c=><li key={c.code}>
+                  <button onClick={()=>{setView(c.code);void loadDetail(c.code);}}>{c.code}</button>
+                  <button type="button" aria-pressed={auditCodes.includes(c.code)} aria-label={`旁听 ${c.code}`}
+                    disabled={!detailFor(c.code)?.required.some(component=>component!=="TUT")}
+                    onClick={()=>toggleAudit(c.code)}>{auditCodes.includes(c.code)?"已设为旁听":"旁听"}</button>
+                  <button aria-label={`移除 ${c.code}`} onClick={()=>toggleCourse(c.code)}>×</button>
+                </li>)}</ul>
+                <p className="muted">旁听课程计 0 学分，排课时跳过辅导课（TUT）。</p>
+              </>}
               {view&&(detailFor(view)?<CourseDetails detail={detailFor(view)}/>:<p className="muted">等待课程详情…</p>)}
             </section>
             <section className="v4-form-group">
               <h3>学分范围 <span className="v4-inline-total">已选 {credits} 学分</span></h3>
               <div className="v4-row">
-                <label>最低学分<input type="number" min={0} step="any" value={form.creditMin} placeholder="12" onChange={e=>update("creditMin",e.target.value)}/></label>
+                <label>最低学分<input type="number" min={0} step="any" value={form.creditMin} placeholder={defaultCreditMin} onChange={e=>update("creditMin",e.target.value)}/></label>
                 <label>最高学分<input type="number" min={0} step="any" value={form.creditMax} placeholder="18" onChange={e=>update("creditMax",e.target.value)}/></label>
               </div>
-              <p className="muted">留空时分别使用 12 和 18 学分。学分范围只用于校验，课程由你决定。</p>
+              <p className="muted">留空时最低为 {defaultCreditMin} 学分，最高为 18 学分。</p>
             </section>
           </>}
           {step===1&&<HardRules key={term} form={form} update={update} details={selectedDetails}/>}
@@ -294,7 +320,7 @@ export default function Planner() {
         </details>)}
         {!!plan&&!manual&&<ul className="v4-selected-sections">{plan.selections.map(([code,sec])=>{
           const rule=form.sectionRules.find(r=>r.selection[0]===code&&r.selection[1]===sec);
-          return <li key={`${code}/${sec}`} data-protected={!!rule}>{code} {sec}{rule&&` · ${ruleNames[rule.rule]}`}</li>;
+          return <li key={`${code}/${sec}`} data-protected={!!rule}>{code} {sec}{auditCodes.includes(code)&&" · 旁听"}{rule&&` · ${ruleNames[rule.rule]}`}</li>;
         })}</ul>}
         {report&&<details open={!report.passed}>
           <summary>{report.passed?"独立可行性检验通过":"查看检验问题"}</summary>
