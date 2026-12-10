@@ -229,16 +229,26 @@ export default function Planner() {
                   <button className="secondary" aria-pressed={codes.includes(c.code)} aria-label={`${codes.includes(c.code)?"移除":"选择"} ${c.code}`} onClick={()=>toggleCourse(c.code)}>{codes.includes(c.code)?"已选":"选择"}</button>
                 </div>)}
               </div>
-              {!!selected.length&&<>
-                <ul className="selected">{selected.map(c=><li key={c.code}>
-                  <button onClick={()=>{setView(c.code);void loadDetail(c.code);}}>{c.code}</button>
-                  <button type="button" aria-pressed={auditCodes.includes(c.code)} aria-label={`旁听 ${c.code}`}
-                    disabled={!detailFor(c.code)?.required.some(component=>component!=="TUT")}
-                    onClick={()=>toggleAudit(c.code)}>{auditCodes.includes(c.code)?"已设为旁听":"旁听"}</button>
-                  <button aria-label={`移除 ${c.code}`} onClick={()=>toggleCourse(c.code)}>×</button>
-                </li>)}</ul>
-                <p className="muted">旁听课程计 0 学分，排课时跳过辅导课（TUT）。</p>
-              </>}
+              {!!selected.length&&<div className="v4-enrollment-groups">
+                {[false,true].map(auditing=>{
+                  const group=selected.filter(course=>auditCodes.includes(course.code)===auditing);
+                  if(!group.length)return null;
+                  const title=auditing?"旁听":"正式修读";
+                  const action=auditing?"改为正式修读":"改为旁听";
+                  return <section key={title} className="v4-enrollment-group" data-audit={auditing}>
+                    <h4>{title} <span>{auditing?"0 学分 · 跳过 TUT":`${credits} 学分`}</span></h4>
+                    <ul>{group.map(course=><li key={course.code}>
+                      <button type="button" className="v4-enrollment-course"
+                        onClick={()=>{setView(course.code);void loadDetail(course.code);}}>{course.code}</button>
+                      <button type="button" className="v4-enrollment-action" aria-label={`${course.code} ${action}`}
+                        disabled={!detailFor(course.code)?.required.some(component=>component!=="TUT")}
+                        onClick={()=>toggleAudit(course.code)}>{action}</button>
+                      <button type="button" className="v4-enrollment-remove" aria-label={`移除 ${course.code}`}
+                        onClick={()=>toggleCourse(course.code)}>×</button>
+                    </li>)}</ul>
+                  </section>;
+                })}
+              </div>}
               {view&&(detailFor(view)?<CourseDetails detail={detailFor(view)}/>:<p className="muted">等待课程详情…</p>)}
             </section>
             <section className="v4-form-group">
@@ -320,7 +330,7 @@ export default function Planner() {
         </details>)}
         {!!plan&&!manual&&<ul className="v4-selected-sections">{plan.selections.map(([code,sec])=>{
           const rule=form.sectionRules.find(r=>r.selection[0]===code&&r.selection[1]===sec);
-          return <li key={`${code}/${sec}`} data-protected={!!rule}>{code} {sec}{auditCodes.includes(code)&&" · 旁听"}{rule&&` · ${ruleNames[rule.rule]}`}</li>;
+          return <li key={`${code}/${sec}`} data-protected={!!rule} data-audit={auditCodes.includes(code)}>{code} {sec}{auditCodes.includes(code)&&" · 旁听"}{rule&&` · ${ruleNames[rule.rule]}`}</li>;
         })}</ul>}
         {report&&<details open={!report.passed}>
           <summary>{report.passed?"独立可行性检验通过":"查看检验问题"}</summary>

@@ -44,9 +44,7 @@ input[type=checkbox] { accent-color:var(--accent); }
 .course-name span { display:block; color:var(--muted); font-size:.85rem; }
 .course-add { padding:.25rem .55rem; background:#e8f5ef; color:#114938; border-radius:.4rem; font-weight:800; }
 .credit-count { font-weight:750; }
-.selected,.plan-tabs { display:flex; flex-wrap:wrap; gap:.45rem; margin:.7rem 0; }
-.selected li { background:#e8f5ef; border-radius:.4rem; padding:.2rem .45rem; }
-.selected button { margin-left:.35rem; }
+.plan-tabs { display:flex; flex-wrap:wrap; gap:.45rem; margin:.7rem 0; }
 details { padding:.6rem 0; border-bottom:1px solid var(--line); }
 summary { font-weight:650; }
 .details-list { list-style:disc; padding-left:1.25rem; margin:.4rem 0; overflow-wrap:anywhere; }
@@ -242,3 +240,20 @@ summary { font-weight:650; }
 .v4-planner .primary:hover:not(:disabled) { background:#0d4558; }
 @media(max-width:950px) { .v4-workspace { grid-template-columns:minmax(0,1fr); } .v4-results { scroll-margin-top:.7rem; } }
 @media(max-width:560px) { .v4-header { display:block; } .v4-header label { max-width:15rem; } .v4-modules button { padding:.25rem; font-size:.78rem; } .v4-week-ratings { grid-template-columns:repeat(3,minmax(0,1fr)); } .v4-week-pick { grid-template-columns:minmax(0,1fr); } }
+
+.v4-enrollment-groups { display:grid; gap:.75rem; margin-block:.85rem; }
+.v4-enrollment-group { border:1px solid #cbded5; border-inline-start:4px solid #31745a; border-radius:.5rem; background:#f3f9f5; padding:.65rem .75rem; }
+.v4-enrollment-group[data-audit="true"] { border-color:#dcc9a2; border-inline-start-color:#946022; background:#fff8eb; }
+.v4-enrollment-group h4 { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.2rem .65rem; margin:0; color:#22553f; font-size:.88rem; font-weight:750; }
+.v4-enrollment-group[data-audit="true"] h4 { color:#754713; }
+.v4-enrollment-group h4 span { font-size:.78rem; font-weight:600; }
+.v4-enrollment-group ul { list-style:none; padding:0; margin:.35rem 0 0; }
+.v4-enrollment-group li { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; padding-block:.24rem; border-top:1px solid #cbded5; }
+.v4-enrollment-group[data-audit="true"] li { border-top-color:#e6d4b4; }
+.v4-enrollment-group button { min-height:2rem; border-radius:.3rem; }
+.v4-enrollment-course { font-weight:750; margin-inline-end:auto; }
+.v4-enrollment-action { border:1px solid #9fb6ac; padding:.2rem .45rem; background:#fff; color:#22553f; font-size:.78rem; }
+.v4-enrollment-group[data-audit="true"] .v4-enrollment-action { border-color:#bd9a62; color:#754713; }
+.v4-enrollment-remove { min-width:2rem; }
+.v4-enrollment-group button:not(:disabled):hover { background:#fff; text-decoration:underline; }
+.v4-selected-sections li[data-audit="true"] { border-color:#bd9a62; color:#754713; background:#fff8eb; }
